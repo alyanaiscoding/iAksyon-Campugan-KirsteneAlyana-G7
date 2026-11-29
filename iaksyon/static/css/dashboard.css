@@ -307,6 +307,37 @@
         border-radius: 22px;
     }
 
+    .resident-dashboard-body .sidebar {
+        align-items: stretch;
+        min-width: 0;
+    }
+
+    .resident-dashboard-body .sidebar-nav {
+        flex: 4 1 0;
+        min-width: 0;
+        justify-content: space-evenly;
+        gap: 0;
+    }
+
+    .resident-dashboard-body .sidebar-link {
+        flex: 1 1 0;
+        min-width: 0;
+        padding-right: 1px;
+        padding-left: 1px;
+    }
+
+    .resident-dashboard-body .sidebar-bottom {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .resident-dashboard-body .sidebar-bottom form,
+    .resident-dashboard-body .sidebar-bottom .sidebar-link {
+        height: 100%;
+    }
+
+    .resident-dashboard-body .sidebar-bottom .sidebar-link { width: 100%; }
+
     .sidebar-brand {
         display: none;
     }
