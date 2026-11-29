@@ -1,10 +1,36 @@
 {% extends 'base.html' %}
- 
-{% block content %}
-  <h2>Create your account</h2>
-  <form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Sign Up</button>
-  </form>
+{% load static %}
+{% block title %}Create an account | iAksyon{% endblock %}
+{% block body_class %}auth-page auth-signup-page{% endblock %}
+{% block layout %}
+<main class="auth-shell auth-shell-signup">
+  <section class="auth-brand-panel" aria-label="About iAksyon">
+    <a class="auth-wordmark" href="{% url 'login' %}">iAksyon<span>.</span></a>
+    <div class="auth-brand-copy"><span class="auth-kicker">COMMUNITY STARTS HERE</span><h1>Small actions.<br>Lasting change.</h1><p>Building better communities, one report at a time.</p></div>
+    <svg class="auth-landscape" viewBox="0 0 760 280" preserveAspectRatio="none" role="img" aria-label="Sunset over a community of homes and trees">
+      <circle cx="572" cy="91" r="49" fill="#F4C38B" opacity=".22"/><circle cx="572" cy="91" r="37" fill="#F4C38B"/>
+      <path d="M0 178c65-22 112-17 166-2 61 18 95 12 140-23 42-33 68-59 111-52 42 7 57 34 97 28 44-7 68-37 112-34 48 3 81 28 134 16v169H0Z" fill="#C6BEDD"/>
+      <path d="M0 205c61-27 107-26 164-5 60 22 91 22 143-9 50-30 82-38 122-20 35 16 56 32 97 19 52-17 74-31 120-23 43 7 72 29 114 17v96H0Z" fill="#A6BEB1"/>
+      <path d="M0 238c66-27 108-26 164-7 67 23 110 17 163-8 45-21 75-19 116 1 48 23 83 19 128-1 54-24 104-21 189 8v49H0Z" fill="#849F91"/>
+      <g fill="#718F80"><path d="M116 226c-18-8-20-24-8-34-2-14 12-23 24-16 14-4 23 9 18 21 10 14 1 28-14 29v25h-14v-25Z"/><path d="M674 213c-16-7-18-22-7-31-2-12 11-20 22-14 13-4 20 8 16 19 9 12 1 24-13 25v28h-13v-27Z"/><path d="M337 240c-13-6-15-18-6-26-2-10 9-17 18-12 11-3 17 7 14 16 8 10 1 20-10 21v24h-12v-23Z"/></g>
+      <g><g transform="translate(395 160)"><path d="M0 23 37-5l39 28v47H0Z" fill="#F8F2E9"/><path d="M-7 25 36-13l47 38-8 8L36-1 1 33Z" fill="#B9634E"/><path d="M12 29h13v14H12zm39 0h13v14H51z" fill="#D5A878"/><path d="M31 45h14v25H31Z" fill="#194B59"/></g><g transform="translate(510 181) scale(.79)"><path d="M0 23 37-5l39 28v47H0Z" fill="#FFF9F1"/><path d="M-7 25 36-13l47 38-8 8L36-1 1 33Z" fill="#C6BEDD"/><path d="M12 29h13v14H12zm39 0h13v14H51z" fill="#D5A878"/><path d="M31 45h14v25H31Z" fill="#194B59"/></g><g transform="translate(620 158) scale(.9)"><path d="M0 23 37-5l39 28v47H0Z" fill="#F8F2E9"/><path d="M-7 25 36-13l47 38-8 8L36-1 1 33Z" fill="#B9634E"/><path d="M12 29h13v14H12zm39 0h13v14H51z" fill="#D5A878"/><path d="M31 45h14v25H31Z" fill="#194B59"/></g></g>
+      <path d="M0 270c102-17 173 5 260 5 91 0 131-19 205-14 84 5 141 24 295 5v14H0Z" fill="#194B59" opacity=".9"/>
+    </svg>
+    <div class="auth-brand-foot"><span>Made for people who care.</span><span class="auth-sun-dot"></span></div>
+  </section>
+  <section class="auth-form-panel"><div class="auth-card auth-card-signup">
+    <span class="auth-mobile-brand">iAksyon<span>.</span></span>
+    <div class="auth-heading"><span class="auth-heading-icon"><i data-lucide="users-round"></i></span><h2>Join your community.</h2><p>Create an account and start making a difference.</p></div>
+    {% if messages %}<div class="auth-messages" aria-live="polite">{% for message in messages %}<div class="auth-message {{ message.tags }}"><i data-lucide="circle-check"></i>{{ message }}</div>{% endfor %}</div>{% endif %}
+    <form method="post" class="auth-form auth-signup-form" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="auth-error-summary" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+      {% for field in form %}<div class="auth-field auth-field-{{ field.name }} {% if field.errors %}has-error{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}</label><div class="auth-input-wrap"><i data-lucide="{% if field.name == 'username' %}user-round{% elif field.name == 'email' %}mail{% elif field.name == 'first_name' or field.name == 'last_name' %}id-card{% elif field.name == 'contact_number' %}phone{% else %}lock-keyhole{% endif %}" aria-hidden="true"></i>{{ field }}{% if 'password' in field.name %}<button class="auth-toggle-password" type="button" aria-label="Show password" data-password-toggle><i data-lucide="eye"></i></button>{% endif %}</div>{% if field.help_text %}<div class="auth-help-text">{{ field.help_text|safe }}</div>{% endif %}{% for error in field.errors %}<p class="auth-field-error">{{ error }}</p>{% endfor %}</div>{% endfor %}
+      <button type="submit" class="auth-submit">Create Account <i data-lucide="arrow-right"></i></button>
+    </form>
+    <p class="auth-switch">Already have an account? <a href="{% url 'login' %}">Sign In</a></p>
+  </div></section>
+</main>
 {% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/auth.css' %}">{% endblock %}
+{% block extra_js %}<script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script><script>if(window.lucide)lucide.createIcons();document.querySelectorAll('[data-password-toggle]').forEach(function(button){button.addEventListener('click',function(){var input=button.parentElement.querySelector('input');var showing=input.type==='password';input.type=showing?'text':'password';button.setAttribute('aria-label',showing?'Hide password':'Show password');button.innerHTML='<i data-lucide="'+(showing?'eye-off':'eye')+'"></i>';if(window.lucide)lucide.createIcons();});});</script>{% endblock %}
