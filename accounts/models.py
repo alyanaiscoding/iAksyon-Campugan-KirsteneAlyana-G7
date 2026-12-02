@@ -25,8 +25,12 @@ class CustomUser(AbstractUser):
         constraints = [
             models.UniqueConstraint(
                 Lower("email"),
-                name="unique_user_email_ci"
-            )
+                name="unique_user_email_ci",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(role__in=["RESIDENT", "ADMIN"]),
+                name="customuser_valid_role",
+            ),
         ]
 
     def __str__(self):
