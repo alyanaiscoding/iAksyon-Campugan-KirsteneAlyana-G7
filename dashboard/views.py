@@ -5,7 +5,6 @@ from django.contrib.auth.mixins import (
 )
 from django.views.generic import TemplateView
 from django.shortcuts import redirect
-from django.db.models import Count, Q
 
 from accounts.models import CustomUser
 from reports.models import Report
@@ -24,18 +23,7 @@ class AdminPanelView(
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         reports = Report.objects.all()
-        statistics = reports.aggregate(
-            total_reports=Count("id"),
-            pending_reports=Count(
-                "id", filter=Q(status=Report.Status.PENDING)
-            ),
-            in_progress_reports=Count(
-                "id", filter=Q(status=Report.Status.IN_PROGRESS)
-            ),
-            resolved_reports=Count(
-                "id", filter=Q(status=Report.Status.RESOLVED)
-            ),
-        )
+        statistics = reports.status_counts()
         context.update(statistics)
         context["recent_reports"] = reports.select_related("resident").order_by(
             "-created_at"
@@ -71,25 +59,7 @@ class ResidentDashboardView(
         )
 
         # Report statistics
-        statistics = reports.aggregate(
-            total_reports=Count("id"),
-
-            pending_reports=Count(
-                "id",
-                filter=Q(status=Report.Status.PENDING)
-            ),
-
-            in_progress_reports=Count(
-                "id",
-                filter=Q(status=Report.Status.IN_PROGRESS)
-            ),
-
-            resolved_reports=Count(
-                "id",
-                filter=Q(status=Report.Status.RESOLVED)
-            )
-        )
-
+        statistics = reports.status_counts()
         context.update(statistics)
 
         # Three most recent reports
