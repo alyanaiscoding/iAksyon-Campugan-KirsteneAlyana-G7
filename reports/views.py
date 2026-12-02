@@ -7,6 +7,8 @@ from django.contrib.auth.mixins import (
 )
 from django.contrib.auth.decorators import login_required
 from django.urls import reverse_lazy
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_safe
 from django.views.generic import (
     CreateView,
     ListView,
@@ -16,11 +18,29 @@ from django.views.generic import (
 )
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
+from django.db import transaction
 from django.db.models import Count, Q, Value
 from django.db.models.functions import Concat, TruncMonth
 from accounts.models import CustomUser
 from .models import Report
 from .forms import ReportForm, ReportStatusForm
+
+
+class LockReportForWriteMixin:
+    http_method_names = ["get", "head", "post", "options"]
+
+    # Check ownership and status on a row that stays locked through the write.
+    def dispatch(self, request, *args, **kwargs):
+        if request.method == "POST":
+            with transaction.atomic():
+                return super().dispatch(request, *args, **kwargs)
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if self.request.method == "POST":
+            return queryset.select_for_update()
+        return queryset
 
 
 # RESIDENT - CREATE REPORT
@@ -92,12 +112,8 @@ class ReportListView(
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        reports = self.resident_reports
+        context.update(self.resident_reports.status_counts())
         context.update({
-            "total_reports": reports.count(),
-            "pending_reports": reports.filter(status=Report.Status.PENDING).count(),
-            "in_progress_reports": reports.filter(status=Report.Status.IN_PROGRESS).count(),
-            "resolved_reports": reports.filter(status=Report.Status.RESOLVED).count(),
             "search_query": self.search_query,
             "status_filter": self.status_filter,
             "category_filter": self.category_filter,
@@ -112,6 +128,7 @@ class ReportListView(
 class ReportUpdateView(
     LoginRequiredMixin,
     UserPassesTestMixin,
+    LockReportForWriteMixin,
     UpdateView
 ):
     model = Report
@@ -123,7 +140,7 @@ class ReportUpdateView(
         return self.request.user.role == CustomUser.Role.RESIDENT
 
     def get_queryset(self):
-        return Report.objects.filter(
+        return super().get_queryset().filter(
             resident=self.request.user,
             status=Report.Status.PENDING
         )
@@ -144,6 +161,7 @@ class ReportUpdateView(
 class ReportDeleteView(
     LoginRequiredMixin,
     UserPassesTestMixin,
+    LockReportForWriteMixin,
     DeleteView
 ):
     model = Report
@@ -154,7 +172,7 @@ class ReportDeleteView(
         return self.request.user.role == CustomUser.Role.RESIDENT
 
     def get_queryset(self):
-        return Report.objects.filter(
+        return super().get_queryset().filter(
             resident=self.request.user,
             status=Report.Status.PENDING
         )
@@ -213,16 +231,12 @@ class AdminReportListView(
             queryset = queryset.filter(status=self.status_filter)
         if self.category_filter in valid_categories:
             queryset = queryset.filter(category=self.category_filter)
-        return queryset.order_by("-created_at")
+        return queryset
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        reports = self.all_reports
+        context.update(self.all_reports.status_counts())
         context.update({
-            "total_reports": reports.count(),
-            "pending_reports": reports.filter(status=Report.Status.PENDING).count(),
-            "in_progress_reports": reports.filter(status=Report.Status.IN_PROGRESS).count(),
-            "resolved_reports": reports.filter(status=Report.Status.RESOLVED).count(),
             "search_query": self.search_query,
             "status_filter": self.status_filter,
             "category_filter": self.category_filter,
@@ -238,6 +252,7 @@ class AdminReportListView(
 class AdminReportUpdateView(
     LoginRequiredMixin,
     UserPassesTestMixin,
+    LockReportForWriteMixin,
     UpdateView
 ):
     model = Report
@@ -262,14 +277,16 @@ class AdminReportUpdateView(
 # SECURE REPORT PHOTO ACCESS
 
 @login_required
+@require_safe
+@never_cache
 def report_photo(request, pk):
-    report = get_object_or_404(Report, pk=pk)
-
-    if (
-        request.user.role != CustomUser.Role.ADMIN
-        and report.resident_id != request.user.id
-    ):
+    reports = Report.objects.only("photo")
+    if request.user.role == CustomUser.Role.RESIDENT:
+        reports = reports.filter(resident=request.user)
+    elif request.user.role != CustomUser.Role.ADMIN:
         raise Http404("Photo not found.")
+
+    report = get_object_or_404(reports, pk=pk)
 
     if not report.photo:
         raise Http404("No photo attached.")
@@ -300,24 +317,10 @@ class AnalyticsDashboardView(
 
         # SUMMARY CARDS
 
-        total = reports.count()
-
-        pending = reports.filter(
-            status=Report.Status.PENDING
-        ).count()
-
-        in_progress = reports.filter(
-            status=Report.Status.IN_PROGRESS
-        ).count()
-
-        resolved = reports.filter(
-            status=Report.Status.RESOLVED
-        ).count()
-
-        context["total_reports"] = total
-        context["pending_reports"] = pending
-        context["in_progress_reports"] = in_progress
-        context["resolved_reports"] = resolved
+        statistics = reports.status_counts()
+        context.update(statistics)
+        total = statistics["total_reports"]
+        resolved = statistics["resolved_reports"]
 
         context["resolution_rate"] = (
             round((resolved / total) * 100, 2)

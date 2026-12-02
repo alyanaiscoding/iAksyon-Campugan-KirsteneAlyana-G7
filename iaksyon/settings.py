@@ -11,24 +11,33 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
 import os
+import sys
 from pathlib import Path
 from dotenv import load_dotenv
 from urllib.parse import urlparse, unquote
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / ".env")
+RUNNING_TESTS = sys.argv[1:2] == ["test"]
+if not RUNNING_TESTS:
+    load_dotenv(BASE_DIR / ".env")
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ["SECRET_KEY"]
+SECRET_KEY = "iaksyon-local-test-key" if RUNNING_TESTS else os.environ["SECRET_KEY"]
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = not RUNNING_TESTS and os.getenv("DEBUG", "False").strip().lower() in {
+    "1", "true", "yes", "on"
+}
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1,[::1]").split(",")
+    if host.strip()
+]
 
 
 # Application definition
@@ -76,23 +85,28 @@ WSGI_APPLICATION = 'iaksyon.wsgi.application'
 
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
-database_url = os.environ["DATABASE_URL"]
-db = urlparse(database_url)
-
-
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": unquote(db.path.lstrip("/")),
-        "USER": unquote(db.username),
-        "PASSWORD": unquote(db.password),
-        "HOST": db.hostname,
-        "PORT": db.port or 5432,
-        "OPTIONS": {
-            "sslmode": "require",
-        },
+if RUNNING_TESTS:
+    DATABASES = {
+        "default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}
     }
-}
+else:
+    database_url = os.environ["DATABASE_URL"]
+    db = urlparse(database_url)
+
+
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": unquote(db.path.lstrip("/")),
+            "USER": unquote(db.username),
+            "PASSWORD": unquote(db.password),
+            "HOST": db.hostname,
+            "PORT": db.port or 5432,
+            "OPTIONS": {
+                "sslmode": "require",
+            },
+        }
+    }
 
 
 # Password validation
