@@ -1,9 +1,33 @@
-
 from django import forms
+from PIL import Image
 from .models import Report
+
 
 class ReportPhotoWidget(forms.ClearableFileInput):
     template_name = "reports/widgets/photo_input.html"
+
+
+class ReportPhotoField(forms.ImageField):
+    def to_python(self, data):
+        if data and data.size > 5 * 1024 * 1024:
+            raise forms.ValidationError(
+                "Photo size must not exceed 5 MB.", code="file_too_large"
+            )
+
+        photo = super().to_python(data)
+        if photo is not None:
+            # Pillow's verify() can accept files whose pixels cannot be decoded.
+            try:
+                with Image.open(photo) as image:
+                    image.load()
+            except (OSError, ValueError) as exc:
+                raise forms.ValidationError(
+                    self.error_messages["invalid_image"], code="invalid_image"
+                ) from exc
+            finally:
+                photo.seek(0)
+
+        return photo
 
 
 class ReportForm(forms.ModelForm):
@@ -18,6 +42,8 @@ class ReportForm(forms.ModelForm):
             "location",
             "photo",
         ]
+
+        field_classes = {"photo": ReportPhotoField}
 
         widgets = {
             "title": forms.TextInput(attrs={
@@ -36,19 +62,11 @@ class ReportForm(forms.ModelForm):
             }),
         }
 
-    def clean_photo(self):
-        photo = self.cleaned_data.get("photo")
-
-        if photo:
-            if photo.size > 5 * 1024 * 1024:
-                raise forms.ValidationError(
-                    "Photo size must not exceed 5 MB."
-                )
-
-        return photo
-
 
 class ReportStatusForm(forms.ModelForm):
+    status = forms.ChoiceField(
+        choices=[("", "Select a status"), *Report.Status.choices],
+    )
 
     class Meta:
         model = Report
