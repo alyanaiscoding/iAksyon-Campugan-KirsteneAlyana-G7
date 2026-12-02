@@ -16,11 +16,27 @@ from django.views.generic import (
 )
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
+from django.db import transaction
 from django.db.models import Count, Q, Value
 from django.db.models.functions import Concat, TruncMonth
 from accounts.models import CustomUser
 from .models import Report
 from .forms import ReportForm, ReportStatusForm
+
+
+class LockReportForWriteMixin:
+    # Check ownership and status on a row that stays locked through the write.
+    def dispatch(self, request, *args, **kwargs):
+        if request.method in {"POST", "PUT", "DELETE"}:
+            with transaction.atomic():
+                return super().dispatch(request, *args, **kwargs)
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if self.request.method in {"POST", "PUT", "DELETE"}:
+            return queryset.select_for_update()
+        return queryset
 
 
 # RESIDENT - CREATE REPORT
@@ -112,6 +128,7 @@ class ReportListView(
 class ReportUpdateView(
     LoginRequiredMixin,
     UserPassesTestMixin,
+    LockReportForWriteMixin,
     UpdateView
 ):
     model = Report
@@ -123,7 +140,7 @@ class ReportUpdateView(
         return self.request.user.role == CustomUser.Role.RESIDENT
 
     def get_queryset(self):
-        return Report.objects.filter(
+        return super().get_queryset().filter(
             resident=self.request.user,
             status=Report.Status.PENDING
         )
@@ -144,6 +161,7 @@ class ReportUpdateView(
 class ReportDeleteView(
     LoginRequiredMixin,
     UserPassesTestMixin,
+    LockReportForWriteMixin,
     DeleteView
 ):
     model = Report
@@ -154,7 +172,7 @@ class ReportDeleteView(
         return self.request.user.role == CustomUser.Role.RESIDENT
 
     def get_queryset(self):
-        return Report.objects.filter(
+        return super().get_queryset().filter(
             resident=self.request.user,
             status=Report.Status.PENDING
         )
@@ -238,6 +256,7 @@ class AdminReportListView(
 class AdminReportUpdateView(
     LoginRequiredMixin,
     UserPassesTestMixin,
+    LockReportForWriteMixin,
     UpdateView
 ):
     model = Report

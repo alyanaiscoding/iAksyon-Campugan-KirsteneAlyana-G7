@@ -5,7 +5,7 @@ from .models import CustomUser
 
 
 class CustomeUserCreationForm(UserCreationForm):
-    email = forms.EmailField(required=True)
+    email = forms.EmailField(required=True, max_length=254)
     first_name = forms.CharField(required=True, max_length=150)
     last_name = forms.CharField(required=True, max_length=150)
     contact_number = forms.CharField(required=True, max_length=15)
@@ -40,6 +40,12 @@ class CustomeUserCreationForm(UserCreationForm):
 
         return contact_number
 
+    def clean_password1(self):
+        password = self.cleaned_data["password1"]
+        if not password.strip():
+            raise forms.ValidationError("Enter a password that is not blank.")
+        return password
+
     def save(self, commit=True):
         user = super().save(commit=False)
         user.role = CustomUser.Role.RESIDENT
@@ -51,7 +57,7 @@ class CustomeUserCreationForm(UserCreationForm):
 
 
 class ProfileUpdateForm(forms.ModelForm):
-    email = forms.EmailField(required=True)
+    email = forms.EmailField(required=True, max_length=254)
     first_name = forms.CharField(required=True, max_length=150)
     last_name = forms.CharField(required=True, max_length=150)
     contact_number = forms.CharField(required=True, max_length=15)

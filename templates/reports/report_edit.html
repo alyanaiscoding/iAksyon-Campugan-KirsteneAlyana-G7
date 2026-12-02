@@ -52,14 +52,14 @@
                 <label for="{{ form.photo.id_for_label }}">Photo Attachment <span class="optional-mark">Optional</span></label>
                 <span class="photo-limit">Image files · up to 5 MB</span>
             </div>
-            {% if form.instance.photo %}
+            {% if form.initial.photo %}
             <div class="saved-photo">
                 <img src="{% url 'report_photo' form.instance.pk %}" alt="Current photo attached to this report">
                 <div class="saved-photo-details">
                     <strong>Current photo</strong>
                     <span>Keep, replace, or remove your photo.</span>
                     <label class="remove-photo-option" for="{{ form.photo.id_for_label }}-clear">
-                        <input type="checkbox" name="{{ form.photo.html_name }}-clear" id="{{ form.photo.id_for_label }}-clear">
+                        <input type="checkbox" name="{{ form.photo.html_name }}-clear" id="{{ form.photo.id_for_label }}-clear"{% if form.photo.field.widget.checked %} checked{% endif %}>
                         Remove current photo
                     </label>
                 </div>
@@ -67,7 +67,7 @@
             {% endif %}
             <label class="photo-dropzone" for="{{ form.photo.id_for_label }}">
                 <span class="upload-icon"><i data-lucide="image-up" aria-hidden="true"></i></span>
-                <span class="upload-copy"><strong class="upload-prompt">{% if form.instance.photo %}Choose a replacement photo{% else %}Choose a photo{% endif %}</strong><span>Attach an image of the concern</span></span>
+                <span class="upload-copy"><strong class="upload-prompt">{% if form.initial.photo %}Choose a replacement photo{% else %}Choose a photo{% endif %}</strong><span>Attach an image of the concern</span></span>
                 <span class="upload-browse">Browse</span>
                 {{ form.photo }}
                 <span class="photo-preview" hidden><img alt="Selected photo preview"><span class="photo-filename"></span></span>
