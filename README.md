@@ -291,25 +291,49 @@ Feature branches are integrated through pull requests to maintain an organized d
 
 ## Testing and Verification
 
-Manual functional and regression testing was conducted throughout the development process.
+### Run the automated tests
 
-The following areas were tested:
+Activate the virtual environment, install the project dependencies, and run these commands from the project root.
 
-- Account registration and authentication
-- Resident profile management
-- Report creation, viewing, editing, and deletion
-- Report search and filtering
-- Photo upload, replacement, and removal
-- Protected photo access
-- Administrative report management
-- Report status updates
-- Analytics calculations and chart updates
-- Role-based access restrictions
-- Report ownership and data isolation
-- Philippine timezone display
-- Responsive layout behavior
+```bash
+python manage.py test
+python manage.py makemigrations --check --dry-run
+```
 
-Django system checks were also performed to identify application configuration issues.
+Use `python manage.py test reports.tests --verbosity 2` to see each case by name. The test command uses a disposable in-memory SQLite database, skips loading `.env`, and requires no Supabase connection or credentials. Django applies the project migrations to the test database and discards it when the run ends. The photo access case stores its fixture in memory.
+
+The migration consistency command uses the normal application settings and may connect to the configured PostgreSQL database to check migration history. It does not apply migrations.
+
+### PD3 coverage and results
+
+The automated suite in [reports/tests.py](reports/tests.py) covers report validation and uploads, authentication and role boundaries, report ownership and status rules, CSRF enforcement, and the custom 404 page. All 20 tests passed, and the migration consistency check reported no changes.
+
+| Test method | What it checks | Expected result | Actual status |
+| --- | --- | --- | --- |
+| `test_valid_report_creation` | Valid submission by a resident | Redirects and saves the submitted values with the signed-in resident as owner and Pending status. | Pass |
+| `test_empty_required_fields` | Empty title, description, category, and location | All four fields show required errors and no report is saved. | Pass |
+| `test_whitespace_only_input` | Whitespace-only required inputs | Text fields show required errors, category shows an invalid choice error, and no report is saved. | Pass |
+| `test_invalid_report_category` | Category outside the allowed choices | Category shows an invalid choice error and no report is saved. | Pass |
+| `test_exceeding_character_limit` | Title and location exceed their model limits | Both fields show length errors and no report is saved. | Pass |
+| `test_invalid_image_upload` | A non-image file submitted as a PNG | Photo shows an invalid image error and no report is saved. | Pass |
+| `test_oversized_image_upload` | A valid image larger than 5 MB | Photo shows a size error and no report is saved. | Pass |
+| `test_unauthenticated_report_creation` | Anonymous POST to the creation endpoint | Redirects to login with the creation URL as the return path and saves no report. | Pass |
+| `test_unauthorized_report_editing` | Direct GET and POST targeting another resident's report | Both return HTTP 404 and the report stays unchanged. | Pass |
+| `test_unauthorized_report_deletion` | Direct POST targeting another resident's report | Returns HTTP 404 and keeps the report. | Pass |
+| `test_unauthorized_photo_access` | Direct request for another resident's attached photo | Returns HTTP 404 for the other resident and HTTP 200 for the owner. | Pass |
+| `test_unauthorized_admin_dashboard_access` | Resident requests the admin dashboard | Returns HTTP 403. | Pass |
+| `test_edit_own_pending_report` | Resident edits their own pending report | Redirects to the report list and saves the edit with the same owner and status. | Pass |
+| `test_delete_own_pending_report` | GET confirmation followed by a deletion POST | GET displays confirmation and keeps the report. POST deletes it and redirects. | Pass |
+| `test_restricted_editing_of_in_progress_reports` | Owner attempts to edit an In Progress report | GET and POST return HTTP 404 and the report stays unchanged. | Pass |
+| `test_restricted_deletion_of_resolved_reports` | Owner attempts to delete a Resolved report | GET and POST return HTTP 404 and the report stays Resolved. | Pass |
+| `test_admin_report_status_update` | Admin submits a valid status update | Redirects to report management and saves In Progress. | Pass |
+| `test_invalid_admin_status_update` | Admin submits an unsupported status | Displays a status error and keeps the previous status. | Pass |
+| `test_csrf_protection` | Authenticated POST without a CSRF token | Returns HTTP 403 and saves no report. | Pass |
+| `test_custom_404_error_page` | Unknown URL with `DEBUG=False` | Returns HTTP 404 and renders the branded `404.html` template. | Pass |
+
+### PostgreSQL concurrency limits
+
+SQLite does not implement PostgreSQL row locks for `select_for_update()`. The suite covers the report workflows and their access rules. Concurrent status changes, edits, and deletions require separate verification on a disposable PostgreSQL database.
 
 ## Current Limitations
 
@@ -317,7 +341,6 @@ Django system checks were also performed to identify application configuration i
 - The application is currently configured for local development.
 - Analytics depend on the availability of existing report data.
 - Monthly trends represent report submissions rather than historical resolution activity.
-- Testing is primarily manual.
 - Further responsive layout refinements may be needed for additional device sizes.
 
 ## Future Enhancements
@@ -327,7 +350,7 @@ Django system checks were also performed to identify application configuration i
 - Interactive location maps
 - Report resolution history
 - Advanced analytics and downloadable reports
-- Automated testing
+- Expanded automated test coverage
 - Production deployment
 
 iAksyon — Small actions. Lasting change.
