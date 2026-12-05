@@ -1,10 +1,16 @@
 from io import BytesIO
+import os
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
+from django.core.exceptions import ImproperlyConfigured
+from django.db.models.fields.files import FieldFile
+
+from iaksyon import settings as project_settings
 
 from .models import Report
 
@@ -159,6 +165,70 @@ class ReportCoreFeatureTests(TestCase):
         self.addCleanup(response.close)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "image/png")
+
+    def test_photo_access_allows_admin(self):
+        with Image.new("RGB", (2, 2)) as image, BytesIO() as output:
+            image.save(output, format="PNG")
+            photo = SimpleUploadedFile("report.png", output.getvalue(), content_type="image/png")
+        report = self.make_report(photo=photo)
+        self.client.force_login(self.admin)
+
+        response = self.client.get(reverse("report_photo", args=[report.pk]))
+
+        self.addCleanup(response.close)
+        self.assertEqual(response.status_code, 200)
+
+    def test_missing_photo_object_returns_404(self):
+        report = self.make_report(photo="reports/photos/missing.png")
+
+        response = self.client.get(reverse("report_photo", args=[report.pk]))
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_storage_configuration_uses_isolated_test_storage(self):
+        self.assertTrue(project_settings.RUNNING_TESTS)
+        self.assertEqual(
+            project_settings.STORAGES["default"]["BACKEND"],
+            "django.core.files.storage.InMemoryStorage",
+        )
+
+    def test_s3_storage_configuration_requires_all_variables(self):
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaisesMessage(ImproperlyConfigured, "SUPABASE_S3_ENDPOINT_URL"):
+                project_settings.supabase_s3_storage_options()
+
+    def test_s3_storage_configuration_is_private_path_style_and_non_overwriting(self):
+        values = {
+            "SUPABASE_S3_ENDPOINT_URL": "https://example.storage.supabase.co/storage/v1/s3",
+            "SUPABASE_S3_REGION": "test-region",
+            "SUPABASE_STORAGE_BUCKET": "report-photos",
+            "SUPABASE_S3_ACCESS_KEY_ID": "placeholder-access-key",
+            "SUPABASE_S3_SECRET_ACCESS_KEY": "placeholder-secret-key",
+        }
+        with patch.dict(os.environ, values, clear=True):
+            options = project_settings.supabase_s3_storage_options()
+
+        self.assertEqual(options["addressing_style"], "path")
+        self.assertEqual(options["signature_version"], "s3v4")
+        self.assertIsNone(options["default_acl"])
+        self.assertTrue(options["querystring_auth"])
+        self.assertFalse(options["file_overwrite"])
+        self.assertEqual(options["bucket_name"], "report-photos")
+
+    @override_settings(STORAGES={
+        "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    })
+    def test_remote_missing_photo_is_returned_as_not_found(self):
+        report = self.make_report(photo="reports/photos/absent.png")
+        class ClientError(Exception):
+            response = {"Error": {"Code": "NoSuchKey", "Message": "private detail"}}
+
+        error = ClientError("private detail")
+        with patch.object(FieldFile, "open", side_effect=error):
+            response = self.client.get(reverse("report_photo", args=[report.pk]))
+
+        self.assertEqual(response.status_code, 404)
 
     def test_unauthorized_admin_dashboard_access(self):
         response = self.client.get(reverse("admin_panel"))

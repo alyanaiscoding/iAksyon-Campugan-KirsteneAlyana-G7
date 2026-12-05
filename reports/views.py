@@ -16,7 +16,7 @@ from django.views.generic import (
     DeleteView,
     TemplateView
 )
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.db import transaction
 from django.db.models import Count, Q, Value
@@ -293,9 +293,15 @@ def report_photo(request, pk):
 
     try:
         return FileResponse(report.photo.open("rb"))
-
-    except FileNotFoundError:
-        raise Http404("Photo file not found.")
+    except Exception as exc:
+        if isinstance(exc, (FileNotFoundError, OSError)):
+            raise Http404("Photo file not found.") from None
+        # Avoid importing the S3 client in local development and tests. Only
+        # translate S3's missing-object response; surface other failures safely.
+        error_code = getattr(exc, "response", {}).get("Error", {}).get("Code")
+        if exc.__class__.__name__ == "ClientError" and error_code in {"NoSuchKey", "404", "NotFound"}:
+            raise Http404("Photo file not found.") from None
+        return HttpResponse("Photo storage is temporarily unavailable.", status=503)
 
 
 # ADMIN - ANALYTICS DASHBOARD
