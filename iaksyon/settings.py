@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 from dotenv import load_dotenv
 from urllib.parse import urlparse, unquote
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -189,8 +190,53 @@ STATICFILES_DIRS = [
     BASE_DIR / "iaksyon" / "static",
 ]
 
+def supabase_s3_storage_options():
+    """Return private, path-style Supabase S3 settings or fail clearly."""
+    names = {
+        "endpoint_url": "SUPABASE_S3_ENDPOINT_URL",
+        "region_name": "SUPABASE_S3_REGION",
+        "bucket_name": "SUPABASE_STORAGE_BUCKET",
+        "access_key": "SUPABASE_S3_ACCESS_KEY_ID",
+        "secret_key": "SUPABASE_S3_SECRET_ACCESS_KEY",
+    }
+    missing = [env_name for setting, env_name in names.items() if not os.getenv(env_name, "").strip()]
+    if missing:
+        raise ImproperlyConfigured(
+            "Supabase photo storage is enabled, but required environment variable(s) are missing: "
+            + ", ".join(missing)
+        )
+    return {
+        setting: os.environ[env_name].strip()
+        for setting, env_name in names.items()
+    } | {
+        "region_name": os.environ[names["region_name"]].strip(),
+        "default_acl": None,
+        "file_overwrite": False,
+        "querystring_auth": True,
+        "addressing_style": "path",
+        "signature_version": "s3v4",
+    }
+
+
+USE_SUPABASE_STORAGE = not RUNNING_TESTS and (
+    IS_PRODUCTION or os.getenv("USE_SUPABASE_STORAGE", "").strip().lower() in {"1", "true", "yes", "on"}
+)
+
 STORAGES = {
-    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "default": (
+        {
+            "BACKEND": "storages.backends.s3.S3Storage",
+            "OPTIONS": supabase_s3_storage_options(),
+        }
+        if USE_SUPABASE_STORAGE
+        else {
+            "BACKEND": (
+                "django.core.files.storage.InMemoryStorage"
+                if RUNNING_TESTS
+                else "django.core.files.storage.FileSystemStorage"
+            )
+        }
+    ),
     "staticfiles": {
         "BACKEND": (
             "django.contrib.staticfiles.storage.StaticFilesStorage"
