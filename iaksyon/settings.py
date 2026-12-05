@@ -15,12 +15,21 @@ import sys
 from pathlib import Path
 from dotenv import load_dotenv
 from urllib.parse import urlparse, unquote
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 RUNNING_TESTS = sys.argv[1:2] == ["test"]
 if not RUNNING_TESTS:
     load_dotenv(BASE_DIR / ".env")
+
+# Render terminates TLS at its trusted reverse proxy. Keep local development
+# independent from DEBUG so DEBUG=False does not turn on HTTPS-only behavior.
+RENDER_EXTERNAL_HOSTNAME = os.getenv("RENDER_EXTERNAL_HOSTNAME", "").strip()
+IS_PRODUCTION = not RUNNING_TESTS and (
+    os.getenv("IS_PRODUCTION", "").strip().lower() in {"1", "true", "yes", "on"}
+    or bool(RENDER_EXTERNAL_HOSTNAME)
+)
 
 
 # Quick-start development settings - unsuitable for production
@@ -29,7 +38,7 @@ if not RUNNING_TESTS:
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = "iaksyon-local-test-key" if RUNNING_TESTS else os.environ["SECRET_KEY"]
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = not RUNNING_TESTS and os.getenv("DEBUG", "False").strip().lower() in {
+DEBUG = not IS_PRODUCTION and not RUNNING_TESTS and os.getenv("DEBUG", "False").strip().lower() in {
     "1", "true", "yes", "on"
 }
 
@@ -38,6 +47,28 @@ ALLOWED_HOSTS = [
     for host in os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1,[::1]").split(",")
     if host.strip()
 ]
+if RENDER_EXTERNAL_HOSTNAME and RENDER_EXTERNAL_HOSTNAME not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+if RENDER_EXTERNAL_HOSTNAME:
+    render_origin = f"https://{RENDER_EXTERNAL_HOSTNAME}"
+    if render_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(render_origin)
+
+# Render's proxy sets X-Forwarded-Proto from the client connection. Django uses
+# it to recognize HTTPS before redirecting and issuing secure cookies.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SECURE_SSL_REDIRECT = IS_PRODUCTION
+SESSION_COOKIE_SECURE = IS_PRODUCTION
+CSRF_COOKIE_SECURE = IS_PRODUCTION
+SECURE_HSTS_SECONDS = 3600 if IS_PRODUCTION else 0
+SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+SECURE_HSTS_PRELOAD = False
 
 
 # Application definition
@@ -55,6 +86,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -92,6 +124,13 @@ if RUNNING_TESTS:
 else:
     database_url = os.environ["DATABASE_URL"]
     db = urlparse(database_url)
+    db_conn_max_age_raw = os.getenv("DB_CONN_MAX_AGE", "60")
+    try:
+        DB_CONN_MAX_AGE = int(db_conn_max_age_raw)
+    except ValueError as exc:
+        raise ValueError("DB_CONN_MAX_AGE must be a non-negative integer") from exc
+    if DB_CONN_MAX_AGE < 0:
+        raise ValueError("DB_CONN_MAX_AGE must be a non-negative integer")
 
 
     DATABASES = {
@@ -102,6 +141,8 @@ else:
             "PASSWORD": unquote(db.password),
             "HOST": db.hostname,
             "PORT": db.port or 5432,
+            "CONN_MAX_AGE": DB_CONN_MAX_AGE,
+            "CONN_HEALTH_CHECKS": True,
             "OPTIONS": {
                 "sslmode": "require",
             },
@@ -142,21 +183,78 @@ USE_I18N = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 STATICFILES_DIRS = [
     BASE_DIR / "iaksyon" / "static",
 ]
 
+def supabase_s3_storage_options():
+    """Return private, path-style Supabase S3 settings or fail clearly."""
+    names = {
+        "endpoint_url": "SUPABASE_S3_ENDPOINT_URL",
+        "region_name": "SUPABASE_S3_REGION",
+        "bucket_name": "SUPABASE_STORAGE_BUCKET",
+        "access_key": "SUPABASE_S3_ACCESS_KEY_ID",
+        "secret_key": "SUPABASE_S3_SECRET_ACCESS_KEY",
+    }
+    missing = [env_name for setting, env_name in names.items() if not os.getenv(env_name, "").strip()]
+    if missing:
+        raise ImproperlyConfigured(
+            "Supabase photo storage is enabled, but required environment variable(s) are missing: "
+            + ", ".join(missing)
+        )
+    return {
+        setting: os.environ[env_name].strip()
+        for setting, env_name in names.items()
+    } | {
+        "region_name": os.environ[names["region_name"]].strip(),
+        "default_acl": None,
+        "file_overwrite": False,
+        "querystring_auth": True,
+        "addressing_style": "path",
+        "signature_version": "s3v4",
+    }
+
+
+USE_SUPABASE_STORAGE = not RUNNING_TESTS and (
+    IS_PRODUCTION or os.getenv("USE_SUPABASE_STORAGE", "").strip().lower() in {"1", "true", "yes", "on"}
+)
+
+STORAGES = {
+    "default": (
+        {
+            "BACKEND": "storages.backends.s3.S3Storage",
+            "OPTIONS": supabase_s3_storage_options(),
+        }
+        if USE_SUPABASE_STORAGE
+        else {
+            "BACKEND": (
+                "django.core.files.storage.InMemoryStorage"
+                if RUNNING_TESTS
+                else "django.core.files.storage.FileSystemStorage"
+            )
+        }
+    ),
+    "staticfiles": {
+        "BACKEND": (
+            "django.contrib.staticfiles.storage.StaticFilesStorage"
+            if RUNNING_TESTS or DEBUG
+            else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+        ),
+    },
+}
+
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
+EMAIL_BACKEND = (
+    "django.core.mail.backends.dummy.EmailBackend"
+    if IS_PRODUCTION
+    else "django.core.mail.backends.console.EmailBackend"
+)
 
 
 AUTH_USER_MODEL = 'accounts.CustomUser'
