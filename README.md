@@ -1,248 +1,199 @@
-# iAksyon
+# iAksyon – Community Issue Reporting and Monitoring System
 
-**Small actions. Lasting change.**
+**A Web-Based Community Issue Reporting and Monitoring System**
 
-## Project Overview
+**Live Application:** https://iaksyon.onrender.com  
+**GitHub Repository:** https://github.com/alyanaiscoding/iAksyon-Campugan-KirsteneAlyana-G7
 
-iAksyon is a web-based barangay issue reporting and management system designed to improve communication between residents and barangay officials.
+---
 
-The system allows residents to report community concerns such as road damage, improper garbage disposal, flooding, and damaged streetlights. Barangay officials can review submitted reports, update their status, and monitor community concerns through an analytics dashboard.
+## 1. Project Overview
 
-iAksyon aims to promote transparency, accountability, and active community participation through a centralized digital platform.
+iAksyon is a web-based Community Issue Reporting and Monitoring System designed to provide residents with an accessible platform for reporting community-related concerns and help barangay administrators monitor and manage submitted reports.
 
-## Project Objectives
+The system allows residents to report issues such as damaged roads, garbage accumulation, flooding, and malfunctioning streetlights. Residents can provide descriptions, specify the location, attach supporting photos, and monitor the progress of their submitted reports.
 
-- Provide residents with an accessible platform for reporting community concerns.
-- Allow residents to monitor the progress and status of their submitted reports.
-- Help barangay officials efficiently review and manage reported issues.
-- Maintain organized digital records of community concerns.
-- Provide data visualizations to support informed decision-making.
-- Improve communication between residents and barangay officials.
+Barangay administrators can access an administrative dashboard to review submitted reports, view supporting information, update report statuses, and monitor community concerns through an analytics dashboard.
 
-## Implemented Features
+The goal of iAksyon is to make community issue reporting more organized, accessible, and manageable.
 
-### Resident Features
+## 2. Project Objectives
 
-- Account registration with input validation
-- Secure login and logout
-- Personalized resident dashboard
-- View and edit personal profile
-- Create and submit community reports
-- Upload optional photo attachments
-- View submitted reports
-- Search and filter personal reports
-- Edit pending reports
-- Delete pending reports with confirmation
-- Track report status
-- View personal report statistics and resolution progress
+- Provide residents with an online platform for reporting community issues.
+- Allow residents to submit reports with descriptions, locations, and supporting photos.
+- Enable residents to monitor the status of their submitted reports.
+- Provide administrators with tools for reviewing and managing community reports.
+- Help administrators monitor community concerns through an analytics dashboard.
+- Maintain organized and protected records of submitted reports.
 
-### Admin Features
+## 3. User Roles
 
-- Secure admin login and logout
-- Administrative dashboard
-- View reports submitted by all residents
-- Search and filter community reports
-- View detailed report information
-- View attached report photos
-- Update report status
-- Monitor community report statistics
-- Access an interactive analytics dashboard
+### Resident
 
-### Analytics Dashboard
+Residents can:
+- Create an account and log in.
+- View and update their profile information.
+- Submit community issue reports.
+- Upload supporting photos.
+- View their submitted reports.
+- Monitor report statuses.
+- Edit or delete their own reports while the status is Pending.
 
-The analytics dashboard provides barangay officials with visual summaries of community reports.
+### Administrator
 
-- Total number of submitted reports
-- Number of pending reports
-- Number of in-progress reports
-- Number of resolved reports
-- Overall resolution rate
-- Status distribution chart
-- Reports by category chart
-- Reports by location chart
-- Monthly report submission trends
-- Interactive chart tooltips
+Administrators can:
+- Access the administrative dashboard.
+- View submitted community reports.
+- Review report details and supporting photos.
+- Update report statuses.
+- Monitor reports through the analytics dashboard.
 
-### User Interface
+## 4. System Features
 
-- Consistent Sunset Lavender and Terracotta color theme
-- Responsive desktop, tablet, and mobile layouts
-- Role-based navigation
-- Interactive dashboard cards
-- Visual report status indicators
-- Form validation and feedback messages
-- Confirmation dialogs
-- Landscape-inspired authentication and dashboard illustrations
+| Feature | Description |
+|---|---|
+| User Registration | Allows residents to create an account. |
+| User Authentication | Provides secure login and logout functionality. |
+| Role-Based Access | Separates resident and administrator permissions. |
+| Profile Management | Allows residents to view and update their profile. |
+| Report Submission | Allows residents to submit community concerns. |
+| Photo Upload | Supports optional supporting photos for reports. |
+| My Reports | Allows residents to view and monitor their reports. |
+| Report Management | Allows residents to edit or delete their own Pending reports. |
+| Administrative Dashboard | Provides administrators access to report monitoring features. |
+| Status Management | Allows administrators to update report statuses. |
+| Analytics Dashboard | Displays summarized information about submitted reports. |
+| Protected Photo Access | Restricts access to report photos based on user authorization. |
+| Custom Error Page | Displays a custom 404 page for unavailable pages. |
 
-## Report Categories
+### Report Categories
 
-The system supports the following report categories:
-
-- Road Damage
+- Road
 - Garbage
 - Flooding
 - Streetlight
 - Other
 
-## Report Status
+### Report Statuses
 
-| Status | Description |
-| --- | --- |
-| Pending | The report has been submitted and is awaiting action. |
-| In Progress | The report is currently being addressed. |
-| Resolved | The reported concern has been resolved. |
+- **Pending** – The report has been submitted and is awaiting action.
+- **In Progress** – The reported concern is currently being addressed.
+- **Resolved** – The reported concern has been marked as resolved.
 
-Residents can only edit or delete their own reports while their status is Pending.
-
-## Technology Stack
+## 5. Technologies Used
 
 | Technology | Purpose |
-| --- | --- |
-| Python | Backend programming language |
-| Django | Web application framework |
-| PostgreSQL | Relational database |
-| Supabase | Cloud-hosted PostgreSQL database |
+|---|---|
+| Python | Main programming language |
+| Django | Backend web framework |
 | HTML | Web page structure |
-| CSS | User interface styling and responsive layouts |
-| JavaScript | Client-side interactions |
-| Chart.js | Interactive data visualizations |
-| Pillow | Image upload and validation |
-| Psycopg | PostgreSQL database connectivity |
-| Python-dotenv | Environment variable management |
-| Git and GitHub | Version control and project collaboration |
+| CSS | Interface styling |
+| JavaScript | Frontend interactions |
+| PostgreSQL | Production database |
+| Supabase | Hosted database and file storage services |
+| Supabase Storage | Storage for uploaded report photos |
+| Render | Application hosting and deployment |
+| Gunicorn | Production application server |
+| WhiteNoise | Static file serving |
+| Git | Version control |
+| GitHub | Source code repository |
 
-## Database Models and Relationships
+## 6. System Architecture
 
-### CustomUser
+iAksyon follows a web-based client-server architecture.
 
-The CustomUser model extends Django's built-in user model and supports resident and administrator roles.
+The general application flow is:
 
-It manages account information, authentication, contact information, and role-based access.
+1. Residents and administrators access the application through a web browser.
+2. Requests are processed by the Django application hosted on Render.
+3. Django handles authentication, authorization, report processing, and application logic.
+4. Supabase PostgreSQL stores application records.
+5. Supabase Storage stores uploaded report photos.
+6. The application returns the requested information to the user's browser.
 
-### Report
+### Deployment Architecture
 
-The Report model stores community concerns submitted by residents.
+- **Application Hosting:** Render
+- **Database:** Supabase PostgreSQL
+- **File Storage:** Supabase Storage
+- **Application Server:** Gunicorn
+- **Static Files:** WhiteNoise
 
-Main attributes:
+## 7. Installation and Local Setup
 
-- Resident
-- Title
-- Description
-- Category
-- Location
-- Photo
-- Status
-- Date submitted
-- Last updated
+Follow these steps to run iAksyon locally.
 
-### Database Relationship
+### Prerequisites
 
-The system implements a one-to-many relationship between CustomUser and Report.
+Make sure the following are installed:
 
-- One resident can submit multiple reports.
-- Each report belongs to one resident.
-- Report ownership is established through a foreign key.
-- Reports are associated with their respective resident accounts.
+- Python
+- Git
+- A code editor such as Visual Studio Code
 
-## Project Directory Structure
-
-```text
-iAksyon/
-├── accounts/
-├── dashboard/
-├── reports/
-├── iaksyon/
-│   ├── static/
-│   │   ├── css/
-│   │   └── js/
-│   ├── settings.py
-│   └── urls.py
-├── templates/
-│   ├── accounts/
-│   ├── dashboard/
-│   ├── layouts/
-│   ├── registration/
-│   ├── reports/
-│   └── base.html
-├── media/
-├── .env.example
-├── .gitignore
-├── manage.py
-├── requirements.txt
-└── README.md
-```
-
-The media directory is used for locally uploaded report photos and is excluded from version control.
-
-## Installation and Local Setup
-
-### 1. Clone the repository
+### Step 1: Clone the Repository
 
 ```bash
 git clone https://github.com/alyanaiscoding/iAksyon-Campugan-KirsteneAlyana-G7.git
+```
+
+### Step 2: Navigate to the Project Folder
+
+```bash
 cd iAksyon-Campugan-KirsteneAlyana-G7
 ```
 
-### 2. Create a virtual environment
+### Step 3: Create a Virtual Environment
 
 ```bash
-python3 -m venv .venv
+python3 -m venv venv
 ```
 
-### 3. Activate the virtual environment
+### Step 4: Activate the Virtual Environment
 
-For macOS or Linux:
+For macOS and Linux:
 
 ```bash
-source .venv/bin/activate
+source venv/bin/activate
 ```
 
 For Windows:
 
 ```bash
-.venv\Scripts\activate
+venv\Scripts\activate
 ```
 
-### 4. Install the required dependencies
+### Step 5: Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 5. Configure environment variables
+### Step 6: Configure Environment Variables
 
-Create a local `.env` file using `.env.example` as a reference.
+Configure the required environment variables according to the project's Django settings.
 
-```env
-SECRET_KEY=your_generated_django_secret_key
-DATABASE_URL=your_supabase_postgresql_connection_string
-```
+For a local development setup, configure the appropriate Django secret key and database settings.
 
-Generate a Django secret key using:
+For production, configure the required database and Supabase Storage credentials through the hosting platform's environment variables.
 
-```bash
-python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
-```
+**Important:** Never commit `.env` files, secret keys, database passwords, or Supabase credentials to GitHub.
 
-Configure a Supabase PostgreSQL database and provide its connection string in the `DATABASE_URL` environment variable.
-
-Keep the actual `.env` file private and never commit it to GitHub.
-
-### 6. Apply database migrations
+### Step 7: Apply Database Migrations
 
 ```bash
 python manage.py migrate
 ```
 
-### 7. Create an administrator account
+### Step 8: Create an Administrator Account (If Needed)
 
 ```bash
 python manage.py createsuperuser
 ```
 
-Ensure that the account is assigned the ADMIN role in the CustomUser model to access the administrative dashboard.
+Follow the prompts to create an administrator account.
 
-### 8. Run the development server
+### Step 9: Run the Development Server
 
 ```bash
 python manage.py runserver
@@ -250,109 +201,98 @@ python manage.py runserver
 
 Open the application in your browser:
 
+```text
 http://127.0.0.1:8000/
-
-## Security and Validation
-
-The system implements the following security and validation measures:
-
-- Django password hashing
-- Session-based authentication
-- Role-based access control
-- Login-required protected pages
-- Report ownership validation
-- CSRF protection
-- Required field validation
-- Duplicate username and email validation
-- Password validation
-- Image file validation
-- Maximum photo upload size of 5 MB
-- Protected photo access
-- Restrictions on editing and deleting non-pending reports
-- Environment-based secret key and database configuration
-- Exclusion of sensitive files from version control
-
-The application uses the Asia/Manila timezone to display report timestamps in Philippine local time.
-
-## Git Branching Strategy
-
-The project follows a structured Git branching strategy.
-
-| Branch | Purpose |
-| --- | --- |
-| main | Stable project version |
-| develop | Integration and development branch |
-| feature/issue-reporting | Resident report CRUD and photo attachments |
-| feature/report-management | Administrative report management |
-| feature/analytics-dashboard | Report statistics and data visualizations |
-| feature/ui-redesign | User interface redesign and responsive improvements |
-
-Feature branches are integrated through pull requests to maintain an organized development workflow.
-
-## Testing and Verification
-
-### Run the automated tests
-
-Activate the virtual environment, install the project dependencies, and run these commands from the project root.
-
-```bash
-python manage.py test
-python manage.py makemigrations --check --dry-run
 ```
 
-Use `python manage.py test reports.tests --verbosity 2` to see each case by name. The test command uses a disposable in-memory SQLite database, skips loading `.env`, and requires no Supabase connection or credentials. Django applies the project migrations to the test database and discards it when the run ends. The photo access case stores its fixture in memory.
+## 8. Deployment
 
-The migration consistency command uses the normal application settings and may connect to the configured PostgreSQL database to check migration history. It does not apply migrations.
+iAksyon is deployed using Render and uses Supabase for its production database and report photo storage.
 
-### PD3 coverage and results
+**Live Deployment:** https://iaksyon.onrender.com
 
-The automated suite in [reports/tests.py](reports/tests.py) covers report validation and uploads, authentication and role boundaries, report ownership and status rules, CSRF enforcement, and the custom 404 page. All 20 tests passed, and the migration consistency check reported no changes.
+### Production Deployment Configuration
 
-| Test method | What it checks | Expected result | Actual status |
-| --- | --- | --- | --- |
-| `test_valid_report_creation` | Valid submission by a resident | Redirects and saves the submitted values with the signed-in resident as owner and Pending status. | Pass |
-| `test_empty_required_fields` | Empty title, description, category, and location | All four fields show required errors and no report is saved. | Pass |
-| `test_whitespace_only_input` | Whitespace-only required inputs | Text fields show required errors, category shows an invalid choice error, and no report is saved. | Pass |
-| `test_invalid_report_category` | Category outside the allowed choices | Category shows an invalid choice error and no report is saved. | Pass |
-| `test_exceeding_character_limit` | Title and location exceed their model limits | Both fields show length errors and no report is saved. | Pass |
-| `test_invalid_image_upload` | A non-image file submitted as a PNG | Photo shows an invalid image error and no report is saved. | Pass |
-| `test_oversized_image_upload` | A valid image larger than 5 MB | Photo shows a size error and no report is saved. | Pass |
-| `test_unauthenticated_report_creation` | Anonymous POST to the creation endpoint | Redirects to login with the creation URL as the return path and saves no report. | Pass |
-| `test_unauthorized_report_editing` | Direct GET and POST targeting another resident's report | Both return HTTP 404 and the report stays unchanged. | Pass |
-| `test_unauthorized_report_deletion` | Direct POST targeting another resident's report | Returns HTTP 404 and keeps the report. | Pass |
-| `test_unauthorized_photo_access` | Direct request for another resident's attached photo | Returns HTTP 404 for the other resident and HTTP 200 for the owner. | Pass |
-| `test_unauthorized_admin_dashboard_access` | Resident requests the admin dashboard | Returns HTTP 403. | Pass |
-| `test_edit_own_pending_report` | Resident edits their own pending report | Redirects to the report list and saves the edit with the same owner and status. | Pass |
-| `test_delete_own_pending_report` | GET confirmation followed by a deletion POST | GET displays confirmation and keeps the report. POST deletes it and redirects. | Pass |
-| `test_restricted_editing_of_in_progress_reports` | Owner attempts to edit an In Progress report | GET and POST return HTTP 404 and the report stays unchanged. | Pass |
-| `test_restricted_deletion_of_resolved_reports` | Owner attempts to delete a Resolved report | GET and POST return HTTP 404 and the report stays Resolved. | Pass |
-| `test_admin_report_status_update` | Admin submits a valid status update | Redirects to report management and saves In Progress. | Pass |
-| `test_invalid_admin_status_update` | Admin submits an unsupported status | Displays a status error and keeps the previous status. | Pass |
-| `test_csrf_protection` | Authenticated POST without a CSRF token | Returns HTTP 403 and saves no report. | Pass |
-| `test_custom_404_error_page` | Unknown URL with `DEBUG=False` | Returns HTTP 404 and renders the branded `404.html` template. | Pass |
+| Configuration | Value |
+|---|---|
+| Hosting Platform | Render |
+| Runtime | Python |
+| Build Command | `bash build.sh` |
+| Start Command | `gunicorn iaksyon.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --timeout 60` |
+| Production Database | Supabase PostgreSQL |
+| File Storage | Supabase Storage |
+| Static File Handling | WhiteNoise |
+| Production Debug Mode | Disabled |
 
-### PostgreSQL concurrency limits
+### Deployment Process
 
-SQLite does not implement PostgreSQL row locks for `select_for_update()`. The suite covers the report workflows and their access rules. Concurrent status changes, edits, and deletions require separate verification on a disposable PostgreSQL database.
+1. Push the latest changes to the GitHub repository.
+2. Merge the approved changes into the `main` branch.
+3. Render retrieves the latest commit from the connected repository.
+4. Render executes the configured build command.
+5. The build process installs dependencies, collects static files, and applies database migrations.
+6. Gunicorn starts the Django application.
+7. The updated application becomes accessible through the deployment URL.
 
-## Current Limitations
+Deployment updates should be verified after the build completes.
 
-- Uploaded report photos are stored in the local media directory, while report records and photo paths are stored in Supabase PostgreSQL.
-- The application is currently configured for local development.
-- Analytics depend on the availability of existing report data.
-- Monthly trends represent report submissions rather than historical resolution activity.
-- Further responsive layout refinements may be needed for additional device sizes.
+## 9. Test Accounts
 
-## Future Enhancements
+The following section is intended for designated evaluation accounts.
 
-- Cloud-based photo storage
-- Email and in-app notifications
-- Interactive location maps
-- Report resolution history
-- Advanced analytics and downloadable reports
-- Expanded automated test coverage
-- Production deployment
+**Resident Account**
 
-iAksyon — Small actions. Lasting change.
+- Username: test123
+- Password: try_123456789
 
-Empowering residents and barangay officials to build better communities through technology.
+**Administrator Account**
+
+- Username: admin_test
+- Password: testing_123456789
+
+**Note:** These accounts should be dedicated testing accounts only. Do not include personal accounts, actual administrator credentials, secret keys, or production database credentials in this repository.
+
+## 10. Project Repository Structure
+
+The project follows a Django-based application structure.
+
+```text
+iAksyon-Campugan-KirsteneAlyana-G7/
+│
+├── accounts/
+│   ├── migrations/
+│   ├── templates/
+│   └── ...
+│
+├── reports/
+│   ├── migrations/
+│   ├── templates/
+│   └── ...
+│
+├── iaksyon/
+│   ├── settings.py
+│   ├── urls.py
+│   ├── wsgi.py
+│   └── ...
+│
+├── docs/
+│   └── [SRS PDF]
+│
+├── static/
+├── templates/
+├── build.sh
+├── manage.py
+├── requirements.txt
+├── .gitignore
+└── README.md
+```
+
+*Note: The structure above provides an overview of the main project directories. Some files and folders may vary depending on the current implementation.*
+
+## 11. Version Control and Branching Strategy
+
+The project uses Git and GitHub for source code management and collaboration.
+
+The following branching workflow is followed:
+
+- **main** – Contains
